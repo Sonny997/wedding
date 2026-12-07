@@ -234,6 +234,7 @@ dialog::backdrop{background:rgba(30,40,70,.38)}
 /* 사진 */
 #photo-img{display:block;width:100%;max-width:100%;aspect-ratio:4/3;object-fit:cover;border:8px solid #fff;box-shadow:0 2px 10px rgba(28,44,92,.18)}
 #photo-pick{position:absolute;opacity:0;width:1px;height:1px}
+#photo-host{display:flex;gap:8px;flex-wrap:wrap}
 .f{border:1px solid var(--line);background:#fff;border-radius:3px;padding:9px 12px;width:100%;min-width:0;font-size:16px;color:var(--ink)}
 #dlg-set{width:min(640px,calc(100% - 24px))}
 #set-form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink-soft)}
@@ -289,8 +290,9 @@ dialog::backdrop{background:rgba(30,40,70,.38)}
     <img id="photo-img" alt="">
     <p class="note" id="photo-note"></p>
     <div id="photo-host" hidden>
-      <label class="btn" for="photo-pick" style="display:inline-block;cursor:pointer">이 액자에 걸 사진 고르기</label>
+      <label class="btn" for="photo-pick" style="display:inline-block;cursor:pointer">여기에 걸 사진 고르기</label>
       <input type="file" id="photo-pick" accept="image/*">
+      <button class="btn quiet" type="button" id="photo-clear" hidden>사진 내리기</button>
     </div>
   </div>
 </dialog>
@@ -450,7 +452,7 @@ const R = 27, ALTAR = { x: 0, z: -12 };
 function grassTexture(){ // 겨울: 눈밭
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.fillStyle = '#eef3f9'; g.fillRect(0, 0, 128, 128);
-  const spots = [[20, 24, 26, 12, '#f8fbfe'], [84, 18, 30, 11, '#e5ecf5'], [52, 66, 34, 13, '#f8fbfe'], [110, 78, 24, 10, '#e5ecf5'], [18, 100, 28, 11, '#e5ecf5'], [78, 112, 26, 10, '#f8fbfe']];
+  const spots = [[20, 24, 26, 12, '#f3f7fb'], [84, 18, 30, 11, '#e9eff6'], [52, 66, 34, 13, '#f3f7fb'], [110, 78, 24, 10, '#e9eff6'], [18, 100, 28, 11, '#e9eff6'], [78, 112, 26, 10, '#f3f7fb']];
   for(const [x, y, rx, ry, col] of spots) for(const ox of [-128, 0, 128]) for(const oy of [-128, 0, 128]){ g.fillStyle = col; g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, .3, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
@@ -644,24 +646,31 @@ const pouch = new THREE.Group();
   stations.push({ id: 'book', x, z, y: 2.0, label: '방명록', verb: '방명록 펼치기', tone: 'indigo', reach: 2.6, node: g });
 }
 
-/* ───────── 환영 팻말 ───────── */
+/* ───────── 환영 팻말 (사진을 걸 수도 있다) ───────── */
+const sign = { x: -3.3, z: 15.2 };
 {
-  const g = new THREE.Group(); g.position.set(-3.3, 0, 15.2); g.rotation.y = .32; scene.add(g);
+  const g = new THREE.Group(); g.position.set(sign.x, 0, sign.z); g.rotation.y = .32; scene.add(g);
   const wood = mat(0xc99b6b);
   for(const lx of [-.5, .5]){ const l = mesh(new THREE.BoxGeometry(.07, 1.9, .07), wood, lx, .93, -.12, g); l.rotation.x = -.14; }
   const back = mesh(new THREE.BoxGeometry(.07, 1.8, .07), wood, 0, .88, -.5, g); back.rotation.x = .3;
-  const tex = canvasTexture(640, 440, (c, w, h) => {
-    c.fillStyle = '#fbfaf6'; c.fillRect(0, 0, w, h);
-    c.textAlign = 'center'; c.fillStyle = '#6a6d7b'; c.font = '400 34px "Gowun Batang","Noto Serif CJK KR",serif'; c.fillText('어서 오세요', w / 2, 92);
-    drawRings(c, w / 2, 190, 44);
-    c.fillStyle = '#262833'; c.font = '700 60px "Gowun Batang","Noto Serif CJK KR",serif'; c.fillText(CONFIG.groom + '  ' + CONFIG.bride, w / 2, 330);
-    c.fillStyle = '#6a6d7b'; c.font = '400 30px "Gowun Batang","Noto Serif CJK KR",serif'; c.fillText('결혼식', w / 2, 390);
-  });
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 880;
+  const draw = () => {
+    const k = c.getContext('2d'), w = c.width, h = c.height;
+    k.fillStyle = '#fbfaf6'; k.fillRect(0, 0, w, h);
+    k.textAlign = 'center'; k.fillStyle = '#6a6d7b'; k.font = '400 68px "Gowun Batang","Noto Serif CJK KR",serif'; k.fillText('어서 오세요', w / 2, 184);
+    drawRings(k, w / 2, 380, 88);
+    k.fillStyle = '#262833'; k.font = '700 120px "Gowun Batang","Noto Serif CJK KR",serif'; k.fillText(CONFIG.groom + '  ' + CONFIG.bride, w / 2, 660);
+    k.fillStyle = '#6a6d7b'; k.font = '400 60px "Gowun Batang","Noto Serif CJK KR",serif'; k.fillText('결혼식', w / 2, 780);
+  };
+  draw();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  redraw.push(() => { if(!sign.frame || !sign.frame.custom){ draw(); tex.needsUpdate = true; } });
   const board = new THREE.Group(); board.position.set(0, 1.25, 0); board.rotation.x = -.14; g.add(board);
   mesh(new THREE.BoxGeometry(1.6, 1.1, .05), mat(0xfffdf8), 0, 0, 0, board);
   mesh(new THREE.BoxGeometry(1.62, .07, .12), snowM, 0, .58, 0, board, false);
-  mesh(new THREE.PlaneGeometry(1.5, 1.03), new THREE.MeshBasicMaterial({ map: tex }), 0, 0, .03, board, false);
-  solid(-3.3, 15.2, .8);
+  sign.photo = mesh(new THREE.PlaneGeometry(1.5, 1.03), new THREE.MeshBasicMaterial({ map: tex }), 0, 0, .03, board, false);
+  sign.canvas = c; sign.draw = draw; sign.node = g;
+  solid(sign.x, sign.z, .8);
 }
 
 /* ───────── 눈사람 ───────── */
@@ -708,12 +717,16 @@ function easel(x, z, rotY, i){
   const ph = placeholderPhoto(i);
   const tex = new THREE.CanvasTexture(ph.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   redraw.push(() => { if(!frames[i].custom){ ph.draw(); tex.needsUpdate = true; } });
+  const reset = () => { ph.draw(); tex.needsUpdate = true; };
   const photo = mesh(new THREE.PlaneGeometry(2.08, 1.56), new THREE.MeshBasicMaterial({ map: tex }), 0, 0, .04, board, false);
   solid(x, z - .3, 1.0);
-  frames.push({ photo, canvas: ph.canvas, custom: false });
+  frames.push({ photo, canvas: ph.canvas, custom: false, reset });
   stations.push({ id: 'photo' + i, photo: i, x, z, y: 3.15, label: '사진 ' + (i + 1), verb: '사진 ' + (i + 1) + ' 크게 보기', tone: i % 2 ? 'rouge' : 'indigo', reach: 2.9, node: g });
 }
 easel(-9.6, -3.2, .55, 0); easel(-10.8, 2.6, .7, 1); easel(9.6, -3.2, -.55, 2); easel(10.8, 2.6, -.7, 3);
+sign.frame = { photo: sign.photo, canvas: sign.canvas, custom: false, reset: () => { sign.draw(); sign.photo.material.map.needsUpdate = true; } };
+frames.push(sign.frame);
+stations.push({ id: 'photo4', photo: 4, x: sign.x, z: sign.z, y: 2.25, label: '환영 팻말', verb: '환영 팻말 크게 보기', tone: 'rouge', reach: 2.6, node: sign.node });
 
 /* ───────── 사람 ───────── */
 function makeCharacter(o){
@@ -1038,12 +1051,14 @@ $('#book-list').addEventListener('click', async e => {
 // 사진
 let photoIdx = 0;
 function openPhoto(i){
-  photoIdx = i; const f = frames[i];
-  $('#photo-h').textContent = '사진 ' + (i + 1);
-  $('#photo-img').src = f.canvas.toDataURL('image/jpeg', .9); $('#photo-img').alt = f.custom ? '신랑 신부가 건 사진 ' + (i + 1) : '사진 ' + (i + 1) + ' 자리 (아직 비어 있음)';
-  $('#photo-note').textContent = hostMode ? '사진은 4:3 비율로 가운데를 잘라 겁니다.' : (f.custom ? '' : '신랑 신부가 로그인하면 이 액자에 사진을 걸 수 있습니다.');
-  $('#photo-host').hidden = !hostMode; openDlg('#dlg-photo');
+  photoIdx = i; const f = frames[i], name = stations.find(st => st.photo === i).label;
+  $('#photo-h').textContent = name;
+  const img = $('#photo-img'); img.style.aspectRatio = f.canvas.width + ' / ' + f.canvas.height;
+  img.src = f.canvas.toDataURL('image/jpeg', .9); img.alt = f.custom ? '신랑 신부가 건 사진: ' + name : name + ' (아직 사진 없음)';
+  $('#photo-note').textContent = hostMode ? '사진은 이 자리 비율에 맞춰 가운데를 잘라 겁니다.' : (f.custom ? '' : '신랑 신부가 로그인하면 여기에 사진을 걸 수 있습니다.');
+  $('#photo-host').hidden = !hostMode; $('#photo-clear').hidden = !f.custom; openDlg('#dlg-photo');
 }
+function clearPhoto(i){ const f = frames[i]; f.custom = false; f.path = undefined; f.reset(); }
 function setPhoto(i, src, save){
   const img = new Image();
   img.onload = () => {
@@ -1051,9 +1066,9 @@ function setPhoto(i, src, save){
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
     f.custom = true; f.photo.material.map.needsUpdate = true;
     if(save){
-      $('#photo-img').src = c.toDataURL('image/jpeg', .9);
+      $('#photo-img').src = c.toDataURL('image/jpeg', .9); $('#photo-clear').hidden = false;
       if(online) uploadPhoto(i);
-      else { const ok = store.set('cheonghong-photo-' + i, c.toDataURL('image/jpeg', .82)); toast(ok ? '액자에 사진을 걸었습니다' : '사진을 걸었습니다. 이 브라우저에는 저장하지 못했습니다'); }
+      else { const ok = store.set('cheonghong-photo-' + i, c.toDataURL('image/jpeg', .82)); toast(ok ? '사진을 걸었습니다' : '사진을 걸었습니다. 이 브라우저에는 저장하지 못했습니다'); }
     }
   };
   img.onerror = () => { if(save) toast('이 파일은 사진으로 열 수 없습니다. JPG나 PNG를 골라 주세요', 3600); };
@@ -1067,15 +1082,30 @@ async function uploadPhoto(i){
   const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if(up.error){ toast('사진을 올리지 못했습니다. 로그인 상태를 확인해 주세요', 4200); return; }
   const row = await sb.from('photos').upsert({ slot: i, path, updated_at: new Date().toISOString() });
-  if(row.error){ toast('사진은 올렸지만 액자에 걸지 못했습니다. 다시 시도해 주세요', 4200); return; }
+  if(row.error){ toast('사진은 올렸지만 걸지 못했습니다. 다시 시도해 주세요', 4200); return; }
   f.path = path; if(old) sb.storage.from('photos').remove([old]).then(() => {}, () => {});
-  signal('refresh', { what: 'photos' }); toast('액자에 사진을 걸었습니다');
+  signal('refresh', { what: 'photos' }); toast('사진을 걸었습니다');
 }
 async function loadPhotos(){
-  if(!online){ frames.forEach((_, i) => { const d = store.get('cheonghong-photo-' + i, null); if(d) setPhoto(i, d, false); }); return; }
+  if(!online){ frames.forEach((f, i) => { const d = store.get('cheonghong-photo-' + i, null); if(d) setPhoto(i, d, false); }); return; }
   const { data, error } = await sb.from('photos').select('slot,path'); if(error || !data) return;
-  for(const r of data){ const f = frames[r.slot]; if(f && f.path !== r.path){ f.path = r.path; setPhoto(r.slot, sb.storage.from('photos').getPublicUrl(r.path).data.publicUrl, false); } }
+  const bySlot = new Map(data.map(r => [r.slot, r.path]));
+  frames.forEach((f, i) => {
+    const path = bySlot.get(i);
+    if(path && f.path !== path){ f.path = path; setPhoto(i, sb.storage.from('photos').getPublicUrl(path).data.publicUrl, false); }
+    else if(!path && f.path) clearPhoto(i);
+  });
 }
+$('#photo-clear').addEventListener('click', async () => {
+  const i = photoIdx, f = frames[i];
+  if(online){
+    const { error } = await sb.from('photos').delete().eq('slot', i);
+    if(error){ toast('사진을 내리지 못했습니다. 로그인 상태를 확인해 주세요', 4200); return; }
+    if(f.path) sb.storage.from('photos').remove([f.path]).then(() => {}, () => {});
+    signal('refresh', { what: 'photos' });
+  } else store.set('cheonghong-photo-' + i, null);
+  clearPhoto(i); $('#dlg-photo').close(); toast('사진을 내렸습니다');
+});
 $('#photo-pick').addEventListener('change', e => {
   const file = e.target.files[0]; if(!file) return;
   const fr = new FileReader(); fr.onload = () => setPhoto(photoIdx, fr.result, true); fr.readAsDataURL(file); e.target.value = '';

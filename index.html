@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>청실홍실 결혼식장</title>
+<title>결혼식에 초대합니다</title>
+<meta name="description" content="눈 내리는 작은 섬에 차린 결혼식장을 거닐며 축하를 남겨 주세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="결혼식에 초대합니다">
+<meta property="og:description" content="눈 내리는 작은 섬에 차린 결혼식장을 거닐며 축하를 남겨 주세요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -12,7 +16,7 @@
 :root{
   color-scheme:light;
   --paper:#fbfaf6; --ink:#262833; --ink-soft:#6a6d7b; --line:#dfe2ea;
-  --indigo:#2f4f93; --rouge:#cc4257; --pollen:#e6bf5a; --sky:#cfeaf4;
+  --indigo:#2f4f93; --rouge:#cc4257; --pollen:#e6bf5a; --sky:#dfeaf3;
   --display:'Gowun Batang','Noto Serif KR','Noto Serif CJK KR',serif;
   --body:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',sans-serif;
   --hand:'Gaegu','Nanum Pen Script','Gowun Dodum',cursive;
@@ -42,13 +46,14 @@ button{cursor:pointer}
 .tag.person{font:14px/1.2 var(--body);color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff}
 .tag.person.me{color:#fff;background:var(--indigo);padding:3px 10px 4px;border-radius:999px;text-shadow:none}
 .tag.person.couple{font:700 15px/1.2 var(--display)}
+.tag.person.kept{color:var(--ink-soft);font-size:13px}
 .tag .say{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:var(--paper);color:var(--ink);font:700 19px/1.25 var(--hand);padding:6px 12px 7px;border-radius:14px 14px 14px 4px;box-shadow:0 4px 14px rgba(28,44,92,.2);text-shadow:none;max-width:220px;white-space:normal;width:max-content}
 .tag.place{pointer-events:auto;border:0;background:var(--paper);padding:6px 13px 7px 11px;border-radius:999px;font:15px/1.2 var(--body);box-shadow:0 5px 16px rgba(28,44,92,.22);display:flex;align-items:center;gap:7px}
 .tag.place::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--indigo)}
 .tag.place.rouge::before{background:var(--rouge)}
 .tag.place::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--paper)}
 </style>
-<canvas id="scene" aria-label="섬 위에 차려진 야외 결혼식장. 화살표 키나 화면 터치로 걸어 다닐 수 있습니다."></canvas>
+<canvas id="scene" aria-label="눈 쌓인 섬 위에 차려진 야외 결혼식장. 화살표 키나 화면 터치로 걸어 다닐 수 있습니다."></canvas>
 <div id="labels" class="off"></div>
 
 <!-- 청첩장: 들어가기 전 화면 -->
@@ -95,7 +100,7 @@ button{cursor:pointer}
     <span class="cord" data-len="150" data-dir="v" aria-hidden="true"></span>
     <span class="who"><span class="role">신부</span><span class="name" data-fill="bride"></span></span>
   </h1>
-  <p class="lead">두 사람이 한 줄로 엮이는 날, 작은 섬에 식장을 열어 둡니다. 멀리 계셔도 이곳을 거닐며 축하를 남겨 주세요.</p>
+  <p class="lead">두 사람이 한 줄로 엮이는 날, 눈 내리는 작은 섬에 식장을 열어 둡니다. 멀리 계셔도 이곳을 거닐며 축하를 남겨 주세요.</p>
   <dl>
     <dt>날짜</dt><dd data-fill="date"></dd>
     <dt>장소</dt><dd data-fill="venue"></dd>
@@ -251,7 +256,7 @@ dialog::backdrop{background:rgba(30,40,70,.38)}
   <div class="sheet-head">
     <span class="cord" data-len="64" data-dir="h" aria-hidden="true"></span>
     <h2 id="book-h">방명록</h2>
-    <p>두 사람에게 축하의 말을 남겨 주세요.</p>
+    <p>글을 남기면 내 캐릭터가 식장에 남습니다. 다른 하객이 다가오면 이 글을 보여 줍니다.</p>
   </div>
   <div class="sheet-body">
     <form id="book-form">
@@ -302,7 +307,7 @@ dialog::backdrop{background:rgba(30,40,70,.38)}
       <input type="password" id="host-pin" maxlength="72" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
       <button class="btn" type="submit">로그인</button>
     </form>
-    <p class="note" id="host-msg">초안용 임시 비밀번호는 0000입니다. 실제 사이트에서는 서버 로그인으로 바꿉니다.</p>
+    <p class="note" id="host-msg"></p>
   </div>
 </dialog>
 
@@ -357,9 +362,11 @@ const SERVER = {
 let sb = null, online = false, hall = null, hallReady = false;
 const myId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'g' + Date.now() + Math.random().toString(16).slice(2);
 const SAMPLE_BOOK = [
-  { name: '큰이모', msg: '우리 조카가 벌써 결혼을 하네. 싸우지 말고 재미나게 살아라.', sample: true },
-  { name: '대학 동기 지훈', msg: '축의금 냈으니까 밥은 두 번 먹고 간다. 결혼 축하해!', sample: true },
-  { name: '회사 후배 수아', msg: '선배 결혼 축하드려요. 신혼여행 사진 꼭 보여 주세요.', sample: true },
+  { name: '큰이모', msg: '우리 조카가 벌써 결혼을 하네. 싸우지 말고 재미나게 살아라.', color: '#e8b93f', sample: true },
+  { name: '대학 동기 지훈', msg: '축의금 냈으니까 밥은 두 번 먹고 간다. 결혼 축하해!', color: '#3f63b5', sample: true },
+  { name: '회사 후배 수아', msg: '선배 결혼 축하드려요. 신혼여행 사진 꼭 보여 주세요.', color: '#d9506a', sample: true },
+  { name: '고모부', msg: '둘이 손 꼭 잡고 오래오래 잘 살아라.', color: '#5fa46a', sample: true },
+  { name: '초등학교 친구 다은', msg: '네가 제일 먼저 갈 줄 알았어. 축하해!', color: '#3fa6a0', sample: true },
 ];
 
 const $ = s => document.querySelector(s);
@@ -404,12 +411,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcfeaf4);
-scene.fog = new THREE.Fog(0xcfeaf4, 60, 130);
+scene.background = new THREE.Color(0xdfeaf3);
+scene.fog = new THREE.Fog(0xdfeaf3, 60, 130);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 300);
 
-scene.add(new THREE.HemisphereLight(0xfff6e4, 0x8fc77c, 1.7));
-const sun = new THREE.DirectionalLight(0xfff0d2, 2.5);
+scene.add(new THREE.HemisphereLight(0xe9f0ff, 0xdde5f1, 1.6));
+const sun = new THREE.DirectionalLight(0xffecd4, 2.4);
 sun.position.set(-20, 34, 18);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -440,24 +447,20 @@ const solid = (x, z, r) => colliders.push({ x, z, r });
 const R = 27, ALTAR = { x: 0, z: -12 };
 
 /* ───────── 섬과 바다 ───────── */
-function grassTexture(){
+function grassTexture(){ // 겨울: 눈밭
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = '#a3d47b'; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#a8d880';
-  for(let y = 0; y < 4; y++) for(let x = 0; x < 4; x++){
-    const ox = x * 32 + (y % 2 ? 16 : 0), oy = y * 32;
-    g.beginPath(); g.moveTo(ox + 6, oy + 22); g.lineTo(ox + 16, oy + 6); g.lineTo(ox + 26, oy + 22); g.closePath(); g.fill();
-    if(ox + 26 > 128){ g.beginPath(); g.moveTo(ox - 122, oy + 22); g.lineTo(ox - 112, oy + 6); g.lineTo(ox - 102, oy + 22); g.closePath(); g.fill(); }
-  }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(18, 18); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  g.fillStyle = '#eef3f9'; g.fillRect(0, 0, 128, 128);
+  const spots = [[20, 24, 26, 12, '#f8fbfe'], [84, 18, 30, 11, '#e5ecf5'], [52, 66, 34, 13, '#f8fbfe'], [110, 78, 24, 10, '#e5ecf5'], [18, 100, 28, 11, '#e5ecf5'], [78, 112, 26, 10, '#f8fbfe']];
+  for(const [x, y, rx, ry, col] of spots) for(const ox of [-128, 0, 128]) for(const oy of [-128, 0, 128]){ g.fillStyle = col; g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, .3, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-mesh(new THREE.CircleGeometry(170, 48).rotateX(-Math.PI / 2), mat(0x8fd6e6), 0, -1.15, 0, scene, false);
-mesh(new THREE.CylinderGeometry(R + 2.2, R + 3.4, 1.2, 72), mat(0xf5e6bd), 0, -0.74, 0, scene, false);
+mesh(new THREE.CircleGeometry(170, 48).rotateX(-Math.PI / 2), mat(0x9fcde0), 0, -1.15, 0, scene, false);
+mesh(new THREE.CylinderGeometry(R + 2.2, R + 3.4, 1.2, 72), mat(0xe6e3da), 0, -0.74, 0, scene, false);
 const foam = mesh(new THREE.RingGeometry(R + 3.1, R + 4.3, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55 }), 0, -1.1, 0, scene, false);
-mesh(new THREE.CylinderGeometry(R, R + .5, 1.2, 72), [mat(0x8cc56c), mat(0xffffff, { map: grassTexture() }), mat(0x8cc56c)], 0, -0.6, 0, scene, false);
+mesh(new THREE.CylinderGeometry(R, R + .5, 1.2, 72), [mat(0xd9e2ee), mat(0xffffff, { map: grassTexture() }), mat(0xd9e2ee)], 0, -0.6, 0, scene, false);
 
 // 버진로드: 흰 길, 한쪽은 쪽빛 한쪽은 연지 선
-mesh(new THREE.BoxGeometry(3.2, .06, 27.5), mat(0xfdfaf2), 0, .02, 3.2, scene, false);
+mesh(new THREE.BoxGeometry(3.2, .06, 27.5), mat(0xf7ecd6), 0, .02, 3.2, scene, false);
 mesh(new THREE.BoxGeometry(.12, .07, 27.5), mat(0x3d61b3), -1.42, .025, 3.2, scene, false);
 mesh(new THREE.BoxGeometry(.12, .07, 27.5), mat(0xd9506a), 1.42, .025, 3.2, scene, false);
 
@@ -500,34 +503,46 @@ const groundY = (x, z) => { const d = Math.hypot(x - ALTAR.x, z - ALTAR.z); retu
       if(i === 0){ flowers.push({ p: [x - side * .36, .95, z + .27], s: .13, c: side < 0 ? 0x6f93dd : 0xee8497 }, { p: [x - side * .36, .8, z + .29], s: .09, c: 0xfffaf2 }); }
     }
   }
-  instanced(new THREE.BoxGeometry(1, 1, 1), mat(0xfffdf8), seat);
+  instanced(new THREE.BoxGeometry(1, 1, 1), mat(0xcda77c), seat);
   instanced(new THREE.IcosahedronGeometry(1, 0), mat(0xffffff, { flatShading: true }), flowers);
 }
 
 // 나무
-function tree(x, z, s, blossom){
-  mesh(new THREE.CylinderGeometry(.2 * s, .32 * s, 1.7 * s, 8), mat(0xa67856), x, .85 * s, z);
-  const m = mat(blossom ? pick([0xf7bccb, 0xf4a9bd]) : pick([0x6dbb70, 0x5fae68, 0x7cc67a]), { flatShading: true });
-  const blobs = [[0, 2.5, 0, 1.45], [.8, 2.1, .3, 1.0], [-.75, 2.0, -.25, 1.05], [.1, 3.3, -.1, .95]];
-  for(const b of blobs){ const o = mesh(new THREE.IcosahedronGeometry(b[3] * s, 1), m, x + b[0] * s, b[1] * s, z + b[2] * s); o.rotation.set(rnd() * 3, rnd() * 3, 0); }
+const snowM = mat(0xf7fafd, { flatShading: true });
+function tree(x, z, s, pine){
+  mesh(new THREE.CylinderGeometry(.2 * s, .32 * s, 1.7 * s, 8), mat(0x8f6a52), x, .85 * s, z);
+  if(pine){
+    const m = mat(pick([0x4f8f6b, 0x457f60, 0x5a9a74]), { flatShading: true });
+    for(const [r, h, y] of [[1.55, 1.9, 1.6], [1.2, 1.7, 2.7], [.85, 1.5, 3.7]]){
+      mesh(new THREE.ConeGeometry(r * s, h * s, 9), m, x, y * s, z).rotation.y = rnd() * 3;
+      mesh(new THREE.ConeGeometry(r * .72 * s, h * .62 * s, 9), snowM, x, (y + h * .2) * s, z).rotation.y = rnd() * 3;
+    }
+  } else {
+    const m = mat(pick([0x6aa97a, 0x5f9d72, 0x78b486]), { flatShading: true });
+    const blobs = [[0, 2.5, 0, 1.45], [.8, 2.1, .3, 1.0], [-.75, 2.0, -.25, 1.05], [.1, 3.3, -.1, .95]];
+    for(const b of blobs){
+      const o = mesh(new THREE.IcosahedronGeometry(b[3] * s, 1), m, x + b[0] * s, b[1] * s, z + b[2] * s); o.rotation.set(rnd() * 3, rnd() * 3, 0);
+      const cap = mesh(new THREE.IcosahedronGeometry(b[3] * .86 * s, 1), snowM, x + b[0] * s, (b[1] + b[3] * .5) * s, z + b[2] * s); cap.scale.y = .5; cap.rotation.y = rnd() * 3;
+    }
+  }
   solid(x, z, .55 * s);
 }
 tree(-8.5, -15.5, 1.15, true); tree(8.5, -15.5, 1.15, true);
 for(let i = 0; i < 20; i++){
   let a = 130 + (i / 20) * 280 + (rnd() - .5) * 9; a = a * Math.PI / 180;
   const r = 19.5 + rnd() * 5;
-  tree(Math.cos(a) * r, Math.sin(a) * r, .85 + rnd() * .5, rnd() < .4);
+  tree(Math.cos(a) * r, Math.sin(a) * r, .85 + rnd() * .5, rnd() < .55);
 }
 // 풀꽃과 길 위 꽃잎
 {
-  const dots = [], cols = [0xffffff, 0xffffff, 0xf7dc7a, 0xf6b6c6, 0xb9cdf3];
-  while(dots.length < 320){
+  const dots = [], cols = [0xeef3f9, 0xf4f8fc, 0xfbfdff]; // 눈 뭉치
+  while(dots.length < 240){
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (R - 1), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if(Math.abs(x) < 1.9 && z > -10) continue;
     if(Math.hypot(x, z - ALTAR.z) < 5) continue;
-    dots.push({ p: [x, .07, z], s: [.09 + rnd() * .05, .05, .09 + rnd() * .05], c: pick(cols) });
+    dots.push({ p: [x, .05, z], s: [.18 + rnd() * .16, .08, .18 + rnd() * .16], c: pick(cols) });
   }
-  instanced(new THREE.IcosahedronGeometry(1, 0), mat(0xffffff, { flatShading: true }), dots, false);
+  instanced(new THREE.SphereGeometry(1, 10, 6), mat(0xffffff), dots, false);
   const petals = [];
   for(let i = 0; i < 150; i++) petals.push({ p: [(rnd() - .5) * 2.6, .058 + i * .00005, -10 + rnd() * 26.5], r: [-Math.PI / 2, 0, rnd() * 6], s: .7 + rnd() * .7, c: pick([0xf7b9c8, 0xf9cfd8, 0xee8fa5, 0xfbe3e8]) });
   instanced(new THREE.CircleGeometry(.09, 6), mat(0xffffff), petals, false);
@@ -540,6 +555,7 @@ function lantern(x, z, side){
   const wood = mat(0x6b4a3a);
   mesh(new THREE.CylinderGeometry(.05, .07, 2.1, 8), wood, 0, 1.05, 0, g);
   mesh(new THREE.BoxGeometry(.62, .06, .06), wood, -side * .26, 2.06, 0, g);
+  mesh(new THREE.BoxGeometry(.6, .05, .1), snowM, -side * .26, 2.115, 0, g, false);
   const sw = new THREE.Group(); sw.position.set(-side * .52, 2.04, 0); g.add(sw);
   mesh(new THREE.CylinderGeometry(.008, .008, .18, 4), wood, 0, -.09, 0, sw, false);
   mesh(new THREE.CylinderGeometry(.13, .15, .05, 12), wood, 0, -.2, 0, sw);
@@ -555,7 +571,7 @@ for(const z of [7.6, 11.8, 16]){ lantern(-2.15, z, -1); lantern(2.15, z, 1); }
 {
   const wood = mat(0x7a5a48), bulbs = [];
   const pts = [[-7.9, -9.6], [-7.9, 6.6], [7.9, -9.6], [7.9, 6.6]];
-  for(const [x, z] of pts){ mesh(new THREE.CylinderGeometry(.07, .1, 4.2, 8), wood, x, 2.1, z); solid(x, z, .25); }
+  for(const [x, z] of pts){ mesh(new THREE.CylinderGeometry(.07, .1, 4.2, 8), wood, x, 2.1, z); mesh(new THREE.SphereGeometry(.14, 8, 6), snowM, x, 4.21, z, scene, false).scale.y = .55; solid(x, z, .25); }
   const span = (a, b, sag) => {
     const A = new THREE.Vector3(a[0], 4.15, a[1]), B = new THREE.Vector3(b[0], 4.15, b[1]);
     const M = A.clone().add(B).multiplyScalar(.5); M.y -= sag;
@@ -643,8 +659,27 @@ const pouch = new THREE.Group();
   });
   const board = new THREE.Group(); board.position.set(0, 1.25, 0); board.rotation.x = -.14; g.add(board);
   mesh(new THREE.BoxGeometry(1.6, 1.1, .05), mat(0xfffdf8), 0, 0, 0, board);
+  mesh(new THREE.BoxGeometry(1.62, .07, .12), snowM, 0, .58, 0, board, false);
   mesh(new THREE.PlaneGeometry(1.5, 1.03), new THREE.MeshBasicMaterial({ map: tex }), 0, 0, .03, board, false);
   solid(-3.3, 15.2, .8);
+}
+
+/* ───────── 눈사람 ───────── */
+{
+  const g = new THREE.Group(); g.position.set(3.8, 0, 15.2); g.rotation.y = -.4; scene.add(g);
+  const sm = mat(0xf7fafd), dark = mat(0x2b2c36), twig = mat(0x7a5a48);
+  mesh(new THREE.SphereGeometry(.56, 18, 14), sm, 0, .46, 0, g);
+  mesh(new THREE.SphereGeometry(.41, 18, 14), sm, 0, 1.2, 0, g);
+  mesh(new THREE.SphereGeometry(.3, 18, 14), sm, 0, 1.78, 0, g);
+  for(const sx of [-1, 1]) mesh(new THREE.SphereGeometry(.04, 8, 6), dark, sx * .1, 1.85, .27, g, false);
+  mesh(new THREE.ConeGeometry(.05, .24, 8), mat(0xf08a3c), 0, 1.77, .4, g, false).rotation.x = Math.PI / 2;
+  for(const y of [1.32, 1.12]) mesh(new THREE.SphereGeometry(.04, 8, 6), dark, 0, y, .4, g, false);
+  mesh(new THREE.TorusGeometry(.29, .075, 8, 20), mat(0xcc4257), 0, 1.53, 0, g).rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(.13, .36, .06), mat(0xcc4257), .17, 1.36, .3, g).rotation.z = -.15;
+  mesh(new THREE.CylinderGeometry(.27, .27, .04, 16), mat(0x2f4f93), 0, 2.03, 0, g);
+  mesh(new THREE.CylinderGeometry(.17, .18, .26, 16), mat(0x2f4f93), 0, 2.17, 0, g);
+  for(const sx of [-1, 1]){ const a = mesh(new THREE.CylinderGeometry(.02, .025, .62, 5), twig, sx * .62, 1.38, 0, g); a.rotation.z = sx * -1.05; }
+  solid(3.8, 15.2, .75);
 }
 
 /* ───────── 사진 액자 ───────── */
@@ -669,6 +704,7 @@ function easel(x, z, rotY, i){
   mesh(new THREE.BoxGeometry(1.9, .08, .16), wood, 0, .95, .02, g);
   const board = new THREE.Group(); board.position.set(0, 1.86, -.1); board.rotation.x = -.2; g.add(board);
   mesh(new THREE.BoxGeometry(2.28, 1.76, .07), mat(0xfffdf8), 0, 0, 0, board);
+  mesh(new THREE.BoxGeometry(2.3, .08, .16), snowM, 0, .91, 0, board, false);
   const ph = placeholderPhoto(i);
   const tex = new THREE.CanvasTexture(ph.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   redraw.push(() => { if(!frames[i].custom){ ph.draw(); tex.needsUpdate = true; } });
@@ -684,16 +720,16 @@ function makeCharacter(o){
   const g = new THREE.Group(), rig = new THREE.Group(); g.add(rig);
   const skin = mat(o.skin || 0xffe3cf), shirt = mat(o.shirt), hairM = mat(o.hair === undefined ? 0x3b2b24 : o.hair), dark = mat(0x2b2c36);
   if(o.kind === 'bride') mesh(new THREE.CylinderGeometry(.2, .6, .82, 22), shirt, 0, .43, 0, rig);
-  else mesh(new THREE.CylinderGeometry(.21, .34, .56, 18), shirt, 0, .5, 0, rig);
+  else mesh(new THREE.CylinderGeometry(.21, .34, .56, o.low ? 10 : 18), shirt, 0, .5, 0, rig);
   const head = new THREE.Group(); head.position.set(0, 1.14, 0); rig.add(head);
-  mesh(new THREE.SphereGeometry(.4, 26, 20), skin, 0, 0, 0, head);
-  const cap = mesh(new THREE.SphereGeometry(.425, 26, 14, 0, Math.PI * 2, 0, Math.PI * .5), hairM, 0, .02, -.03, head); cap.rotation.x = -.3;
+  mesh(new THREE.SphereGeometry(.4, o.low ? 14 : 26, o.low ? 10 : 20), skin, 0, 0, 0, head);
+  const cap = mesh(new THREE.SphereGeometry(.425, o.low ? 14 : 26, o.low ? 7 : 14, 0, Math.PI * 2, 0, Math.PI * .5), hairM, 0, .02, -.03, head); cap.rotation.x = -.3;
   for(const s of [-1, 1]){
-    const eye = mesh(new THREE.SphereGeometry(.045, 10, 8), dark, s * .14, -.02, .37, head, false); eye.scale.set(1, 1.4, .5);
-    const ch = mesh(new THREE.SphereGeometry(.06, 10, 8), mat(0xf6a5a5), s * .25, -.12, .3, head, false); ch.scale.set(1, .7, .3); ch.rotation.y = s * .6;
+    const eye = mesh(new THREE.SphereGeometry(.045, o.low ? 6 : 10, o.low ? 5 : 8), dark, s * .14, -.02, .37, head, false); eye.scale.set(1, 1.4, .5);
+    const ch = mesh(new THREE.SphereGeometry(.06, o.low ? 6 : 10, o.low ? 5 : 8), mat(0xf6a5a5), s * .25, -.12, .3, head, false); ch.scale.set(1, .7, .3); ch.rotation.y = s * .6;
   }
-  if(o.style === 1 || o.kind === 'bride') mesh(new THREE.SphereGeometry(.17, 12, 10), hairM, 0, .42, -.12, head);
-  if(o.style === 2) for(const s of [-1, 1]) mesh(new THREE.SphereGeometry(.2, 12, 10), hairM, s * .33, -.12, -.06, head);
+  if(o.style === 1 || o.kind === 'bride') mesh(new THREE.SphereGeometry(.17, o.low ? 8 : 12, o.low ? 6 : 10), hairM, 0, .42, -.12, head);
+  if(o.style === 2) for(const s of [-1, 1]) mesh(new THREE.SphereGeometry(.2, o.low ? 8 : 12, o.low ? 6 : 10), hairM, s * .33, -.12, -.06, head);
   if(o.kind === 'bride'){
     const veil = mesh(new THREE.SphereGeometry(.5, 20, 12, 0, Math.PI), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .6, side: THREE.DoubleSide }), 0, -.05, -.05, head, false);
     veil.rotation.y = Math.PI; veil.scale.set(1, 1.5, 1);
@@ -703,10 +739,10 @@ function makeCharacter(o){
     mesh(new THREE.BoxGeometry(.15, .2, .04), mat(0xffffff), 0, .64, .235, rig, false).rotation.x = -.2;
     mesh(new THREE.BoxGeometry(.13, .06, .05), mat(0xcc4257), 0, .73, .24, rig, false);
   }
-  const armL = mesh(new THREE.SphereGeometry(.09, 10, 8), o.kind === 'bride' ? skin : shirt, -.33, .56, 0, rig); armL.scale.set(1, 1.6, 1);
-  const armR = mesh(new THREE.SphereGeometry(.09, 10, 8), o.kind === 'bride' ? skin : shirt, .33, .56, 0, rig); armR.scale.set(1, 1.6, 1);
+  const armL = mesh(new THREE.SphereGeometry(.09, o.low ? 7 : 10, o.low ? 5 : 8), o.kind === 'bride' ? skin : shirt, -.33, .56, 0, rig); armL.scale.set(1, 1.6, 1);
+  const armR = mesh(new THREE.SphereGeometry(.09, o.low ? 7 : 10, o.low ? 5 : 8), o.kind === 'bride' ? skin : shirt, .33, .56, 0, rig); armR.scale.set(1, 1.6, 1);
   const feet = [];
-  if(o.kind !== 'bride') for(const s of [-1, 1]){ const f = mesh(new THREE.SphereGeometry(.13, 10, 8), mat(o.shoe || 0x4a3a34), s * .15, .09, .03, g); f.scale.set(1, .7, 1.35); feet.push(f); }
+  if(o.kind !== 'bride') for(const s of [-1, 1]){ const f = mesh(new THREE.SphereGeometry(.13, o.low ? 7 : 10, o.low ? 5 : 8), mat(o.shoe || 0x4a3a34), s * .15, .09, .03, g); f.scale.set(1, .7, 1.35); feet.push(f); }
   g.userData = { rig, head, armL, armR, feet, phase: rnd() * 6, blend: 0, off: rnd() * 6 };
   scene.add(g); return g;
 }
@@ -745,13 +781,6 @@ solid(-.95, ALTAR.z - .2, .5); solid(.95, ALTAR.z - .2, .62);
 const groomTag = personTag(CONFIG.groom, 'couple', groom, 1.82);
 const brideTag = personTag(CONFIG.bride, 'couple', bride, 1.95);
 
-// 앉아 있는 하객
-for(const s of [[-2.75, -4.5, 0xe8b93f, 1], [-3.83, -4.5, 0x5fa46a, 0], [3.83, -2.5, 0xd9506a, 2], [2.75, -.5, 0x3fa6a0, 0], [-4.91, -.5, 0x8fa7d8, 2]]){
-  const c = makeCharacter({ shirt: s[2], style: s[3], hair: pick([0x3b2b24, 0x23201f, 0x6b4a35]) });
-  c.position.set(s[0], .22, s[1] + .02); c.rotation.y = Math.PI; c.userData.seated = true;
-  c.userData.feet.forEach(f => { f.position.z = .22; f.position.y = .2; });
-}
-
 // 돌아다니는 하객 (초안: 가상 인물)
 const walkers = [];
 const GUESTS = [['큰이모', 0xe9a23b, 1, 0x4a3a34], ['대학 동기 지훈', 0x4f8fd9, 0, 0x23201f], ['회사 후배 수아', 0xe06b8b, 2, 0x6b4a35], ['고모부', 0x5b8f6a, 0, 0x8d8d92], ['초등학교 친구 다은', 0x3fa6a0, 1, 0x3b2b24], ['옆집 할머니', 0xc98a5b, 1, 0xd9d9de]];
@@ -773,13 +802,78 @@ function spawnWalkers(){ if(walkers.length) return; GUESTS.forEach((gs, i) => {
   obj.position.set(a.x, 0, a.z); a.tag = personTag(gs[0], '', obj); walkers.push(a);
 }); }
 
+// 방명록을 남긴 사람은 식장에 남는다: 먼저 온 순서대로 의자에 앉고, 의자가 차면 잔디에 선다
+const SEATS = [], STANDS = [];
+for(let row = 0; row < 7; row++) for(let i = 0; i < 4; i++) for(const side of [-1, 1]) SEATS.push({ x: side * (2.75 + i * 1.08), z: -6.5 + row * 2 });
+for(let tries = 0; STANDS.length < 60 && tries < 6000; tries++){
+  const a = rnd() * Math.PI * 2, r = 6 + Math.sqrt(rnd()) * 14, x = Math.cos(a) * r, z = Math.sin(a) * r + 2;
+  if(Math.abs(x) < 2.7 || inSeats(x, z) || Math.hypot(x - ALTAR.x, z - ALTAR.z) < 6.5 || Math.hypot(x, z) > R - 3.5) continue;
+  if(colliders.some(c => Math.hypot(x - c.x, z - c.z) < c.r + 1)) continue;
+  if(stations.some(s => Math.hypot(x - s.x, z - s.z) < 3.3)) continue;
+  if(STANDS.some(s => Math.hypot(x - s.x, z - s.z) < 1.7)) continue;
+  STANDS.push({ x, z });
+}
+STANDS.sort((p, q) => Math.hypot(p.x, p.z - 2) - Math.hypot(q.x, q.z - 2));
+const bakedMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+function bake(group){ // 캐릭터 한 명을 하나의 덩어리로 합쳐 가볍게 그린다
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), rel = new THREE.Matrix4(), pos = [], nor = [], col = [];
+  group.traverse(n => {
+    if(!n.isMesh || n.material.transparent) return;
+    const g = n.geometry.index ? n.geometry.toNonIndexed() : n.geometry.clone();
+    g.applyMatrix4(rel.multiplyMatrices(inv, n.matrixWorld));
+    const p = g.attributes.position.array, q = g.attributes.normal.array, c = n.material.color;
+    for(let i = 0; i < p.length; i += 3){ pos.push(p[i], p[i + 1], p[i + 2]); nor.push(q[i], q[i + 1], q[i + 2]); col.push(c.r, c.g, c.b); }
+    g.dispose();
+  });
+  scene.remove(group); group.traverse(n => { if(n.geometry) n.geometry.dispose(); if(n.material) n.material.dispose(); });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(geo, bakedMat); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+}
+const keeps = []; let keepSig = '', keepInit = false, nearKeep = null;
+const KEEP_COLORS = ['#3f63b5', '#d9506a', '#e8b93f', '#5fa46a', '#3fa6a0'], KEEP_HAIR = [0x3b2b24, 0x23201f, 0x6b4a35, 0x4a3a34];
+const keepKey = b => String(b.id !== undefined ? b.id : b.name + '|' + b.msg);
+function syncKeeps(list){
+  const shown = list.slice(0, SEATS.length + STANDS.length).reverse(); // 오래된 글부터 자리 배정
+  const sig = shown.map(keepKey).join('\u0001'), first = !keepInit; keepInit = true; if(sig === keepSig) return;
+  const had = new Set(keeps.map(k => k.key)); keepSig = sig;
+  for(const k of keeps){ scene.remove(k.mesh); k.mesh.geometry.dispose(); k.tag.remove(); const i = tags.findIndex(t => t.el === k.tag); if(i >= 0) tags.splice(i, 1); }
+  keeps.length = 0; keepColliders.length = 0; nearKeep = null;
+  shown.forEach((b, i) => {
+    const seated = i < SEATS.length, spot = seated ? SEATS[i] : STANDS[i - SEATS.length]; if(!spot) return;
+    const key = keepKey(b); let h = 0; for(const ch of key + b.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : KEEP_COLORS[h % KEEP_COLORS.length];
+    const g = makeCharacter({ shirt: new THREE.Color(color).getHex(), style: h % 3, hair: KEEP_HAIR[(h >>> 4) % KEEP_HAIR.length], low: true });
+    if(seated) g.userData.feet.forEach(f => { f.position.z = .22; f.position.y = .2; });
+    const m = bake(g);
+    m.position.set(spot.x, seated ? .22 : groundY(spot.x, spot.z), spot.z + (seated ? .02 : 0));
+    m.rotation.y = seated ? Math.PI : Math.atan2(ALTAR.x - spot.x, ALTAR.z - spot.z);
+    const k = { key, mesh: m, x: spot.x, z: spot.z, msg: b.msg, grow: (first || had.has(key)) ? 1 : 0 };
+    if(k.grow < 1) m.scale.setScalar(.001);
+    k.tag = personTag(b.name, 'kept', m, i % 2 ? 2.08 : 1.8); tags[tags.length - 1].far = 4.5;
+    if(!seated) keepColliders.push({ x: spot.x, z: spot.z, r: .42 });
+    keeps.push(k);
+  });
+}
+function updateKeeps(dt){
+  for(const k of keeps) if(k.grow < 1){ k.grow = Math.min(1, k.grow + dt * 2.2); const u = k.grow - 1; k.mesh.scale.setScalar(Math.max(.001, 1 + 2.7 * u * u * u + 1.7 * u * u)); }
+  if(mode !== 'play') return;
+  let nk = null, nd = 2.5; for(const k of keeps){ const d = Math.hypot(me.x - k.x, me.z - k.z); if(d < nd){ nd = d; nk = k; } }
+  if(nk !== nearKeep){
+    if(nearKeep){ const b = nearKeep.tag.querySelector('.say'); if(b) b.remove(); clearTimeout(nearKeep.tag._t); }
+    nearKeep = nk; if(nk) say(nk.tag, nk.msg, 6e5);
+  }
+}
+
 // 나
 const me = { obj: makeCharacter({ shirt: 0x3f63b5, style: 0 }), x: 0, z: 17.5, rot: Math.PI, v: 0, target: null, pending: null };
 me.obj.position.set(me.x, 0, me.z); me.obj.rotation.y = me.rot; me.obj.visible = false;
 me.tag = personTag('나', 'me', me.obj, 1.86); me.tag.hidden = true;
 
+const keepColliders = [];
 function collide(a, pr = .34){
-  for(const c of colliders){
+  for(const list of [colliders, keepColliders]) for(const c of list){
     const dx = a.x - c.x, dz = a.z - c.z, d = Math.hypot(dx, dz), min = c.r + pr;
     if(d < min && d > 1e-4){ a.x = c.x + dx / d * min; a.z = c.z + dz / d * min; }
   }
@@ -806,26 +900,28 @@ stations.forEach(s => {
 });
 
 /* ───────── 꽃잎 ───────── */
-const PN = 240, petalMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(.17, .12), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), PN);
+const PN = 440, petalMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(.08, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), PN);
 petalMesh.frustumCulled = false; scene.add(petalMesh);
 const petals = Array.from({ length: PN }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Vector3(), w: new THREE.Vector3() }));
-const PCOL = [0xf7b9c8, 0xfbe3e8, 0xee8fa5, 0xffffff, 0xf3d172];
+const PCOL = [0xf7b9c8, 0xfbe3e8, 0xee8fa5, 0xf9c7d2, 0xf3d172];
 petals.forEach((_, i) => petalMesh.setColorAt(i, _c.set(PCOL[i % PCOL.length])));
 let pNext = 0;
 function emitPetal(x, y, z, burst){
-  const p = petals[pNext]; pNext = (pNext + 1) % PN;
-  p.life = burst ? 2.6 + Math.random() : 5 + Math.random() * 3; p.p.set(x, y, z);
-  if(burst) p.v.set((Math.random() - .5) * 4, 2.5 + Math.random() * 3, (Math.random() - .5) * 4); else p.v.set(.5 + Math.random() * .5, -.6 - Math.random() * .4, .2);
+  const p = petals[pNext]; p.snow = !burst;
+  petalMesh.setColorAt(pNext, _c.set(burst ? PCOL[pNext % PCOL.length] : 0xffffff)); petalMesh.instanceColor.needsUpdate = true;
+  pNext = (pNext + 1) % PN;
+  p.life = burst ? 2.6 + Math.random() : 10 + Math.random() * 4; p.p.set(x, y, z);
+  if(burst) p.v.set((Math.random() - .5) * 4, 2.5 + Math.random() * 3, (Math.random() - .5) * 4); else p.v.set(.2 + Math.random() * .35, -.6 - Math.random() * .3, .1);
   p.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); p.w.set(Math.random() * 4 - 2, Math.random() * 4 - 2, Math.random() * 4 - 2);
 }
 function updatePetals(dt){
   for(let i = 0; i < PN; i++){
     const p = petals[i];
     if(p.life > 0){
-      p.life -= dt; p.v.y -= 3.2 * dt; if(p.v.y < -1.1) p.v.y = -1.1; p.v.x *= 1 - dt * .8; p.v.z *= 1 - dt * .8;
+      const term = p.snow ? -.85 : -1.1; p.life -= dt; p.v.y -= 3.2 * dt; if(p.v.y < term) p.v.y = term; p.v.x *= 1 - dt * .8; p.v.z *= 1 - dt * .8;
       p.p.addScaledVector(p.v, dt); p.p.x += Math.sin(p.life * 3 + i) * dt * .5; p.r.addScaledVector(p.w, dt);
       if(p.p.y < .07){ p.p.y = .07; p.v.set(0, 0, 0); p.w.set(0, 0, 0); }
-      _e.set(p.r.x, p.r.y, p.r.z); _q.setFromEuler(_e); const k = Math.min(1, p.life * 2); _s.set(k, k, k);
+      _e.set(p.r.x, p.r.y, p.r.z); _q.setFromEuler(_e); const k = Math.min(1, p.life * 2) * (p.snow ? .75 : 1); _s.set(k, k, k);
     } else _s.set(0, 0, 0);
     petalMesh.setMatrixAt(i, _m.compose(p.p, _q, _s));
   }
@@ -905,13 +1001,14 @@ $('#gift-sides').addEventListener('click', async e => {
 let book = [];
 async function loadBook(){
   if(online){
-    const { data, error } = await sb.from('guestbook').select('id,name,message,created_at').order('created_at', { ascending: false }).limit(300);
-    if(!error && data) book = data.map(r => ({ id: r.id, name: r.name, msg: r.message }));
+    const { data, error } = await sb.from('guestbook').select('*').order('created_at', { ascending: false }).limit(300);
+    if(!error && data) book = data.map(r => ({ id: r.id, name: r.name, msg: r.message, color: r.color }));
   } else book = store.get('cheonghong-book', null) || SAMPLE_BOOK.slice();
   renderBook();
 }
 function renderBook(){
   $('#book-list').innerHTML = book.length ? book.map((b, i) => `<li><p class="msg">${esc(b.msg)}</p><span class="by">${esc(b.name)}${b.sample ? '<em>예시</em>' : ''}</span>${hostMode ? `<button class="del" type="button" data-del="${i}">지우기</button>` : ''}</li>`).join('') : '<li><p class="msg">아직 글이 없습니다. 첫 축하를 남겨 주세요.</p></li>';
+  syncKeeps(book);
 }
 function openBook(){ if(!$('#book-name').value) $('#book-name').value = me.name || ''; renderBook(); openDlg('#dlg-book'); if(online) loadBook(); }
 $('#book-form').addEventListener('submit', async e => {
@@ -919,11 +1016,12 @@ $('#book-form').addEventListener('submit', async e => {
   const name = $('#book-name').value.trim(), msg = $('#book-msg').value.trim(); if(!name || !msg) return;
   if(online){
     const btn = $('#book-form button'); btn.disabled = true;
-    const { error } = await sb.from('guestbook').insert({ name, message: msg });
+    let { error } = await sb.from('guestbook').insert({ name, message: msg, color: me.color });
+    if(error) ({ error } = await sb.from('guestbook').insert({ name, message: msg })); // 색 칸이 아직 없는 경우
     btn.disabled = false;
     if(error){ toast('방명록에 남기지 못했습니다. 잠시 뒤 다시 눌러 주세요', 3800); return; }
     signal('refresh', { what: 'book' }); signal('say', { id: myId, text: msg }); loadBook();
-  } else { book.unshift({ name, msg, t: Date.now() }); store.set('cheonghong-book', book); renderBook(); }
+  } else { book.unshift({ name, msg, color: me.color, t: Date.now() }); store.set('cheonghong-book', book); renderBook(); }
   $('#book-msg').value = '';
   $('#dlg-book').close(); toast('방명록에 남겼습니다');
   say(me.tag, msg, 5200); for(let i = 0; i < 46; i++) emitPetal(me.x, 2.2, me.z, true);
@@ -1197,7 +1295,7 @@ function frame(){
     } else { moveAgent(a, 0, 0, dt, 0, t); a.wait -= dt; if(a.wait <= 0 && !reduceMotion) a.target = freeSpot(); }
     a.talk -= dt; if(a.talk <= 0 && mode === 'play'){ a.talk = 14 + Math.random() * 22; if(Math.hypot(a.x - me.x, a.z - me.z) < 14) say(a.tag, LINES[Math.floor(Math.random() * LINES.length)]); }
   }
-  updatePeers(dt, t); if(mode === 'play') sendPos(false);
+  updatePeers(dt, t); updateKeeps(dt); if(mode === 'play') sendPos(false);
   animateChar(groom, 0, dt, t); animateChar(bride, 0, dt, t);
   bride.rotation.y = -.18 + Math.sin(t * .6) * .08; groom.rotation.y = .18 + Math.sin(t * .6 + 1) * .06;
 
@@ -1205,7 +1303,7 @@ function frame(){
   for(const l of lanterns) l.sw.rotation.z = reduceMotion ? 0 : Math.sin(t * 1.3 + l.ph) * .07;
   foam.scale.setScalar(1 + Math.sin(t * .8) * .006);
 
-  if(!reduceMotion){ ambient += dt; while(ambient > .16){ ambient -= .16; const cx = mode === 'play' ? me.x : 0, cz = mode === 'play' ? me.z : 0; emitPetal(cx - 14 + Math.random() * 26, 7 + Math.random() * 3, cz - 16 + Math.random() * 22, false); } }
+  if(!reduceMotion){ ambient += dt; while(ambient > .05){ ambient -= .05; const cx = mode === 'play' ? me.x : 0, cz = mode === 'play' ? me.z : 0; emitPetal(cx - 17 + Math.random() * 30, 8 + Math.random() * 3, cz - 20 + Math.random() * 28, false); } }
   updatePetals(dt);
 
   // 카메라
@@ -1233,7 +1331,9 @@ function frame(){
   renderer.render(scene, camera);
 
   for(const tg of tags){
-    tg.getPos(v3); v3.project(camera);
+    tg.getPos(v3);
+    if(tg.far && (mode !== 'play' || Math.hypot(v3.x - me.x, v3.z - me.z) > tg.far)){ tg.el.style.visibility = 'hidden'; continue; }
+    v3.project(camera);
     const vis = v3.z < 1 && v3.z > -1 && Math.abs(v3.x) < 1.25 && Math.abs(v3.y) < 1.3;
     if(vis){ tg.el.style.transform = `translate(-50%,-100%) translate(${((v3.x * .5 + .5) * W).toFixed(1)}px,${((-v3.y * .5 + .5) * H).toFixed(1)}px)`; tg.el.style.visibility = ''; }
     else tg.el.style.visibility = 'hidden';
